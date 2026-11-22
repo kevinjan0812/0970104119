@@ -188,6 +188,7 @@ html {
     resize: none;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    line-height: 1.5;
   }
 
   #caseForm input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,

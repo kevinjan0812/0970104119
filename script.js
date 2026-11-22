@@ -194,14 +194,14 @@ document.addEventListener('click', event => {
   requestAnimationFrame(() => refreshScheduleRemarkHeights());
 });
 function refreshServiceHistoryHeight() {
-  refreshAutoGrowingTextarea(document.querySelector('#venue textarea[name="notes"]'));
+  refreshAutoGrowingTextarea(document.querySelector('#service-history-pane textarea[name="notes"]'));
 }
 document.addEventListener('click', event => {
-  if (!event.target.closest('[data-tab="venue"]')) return;
+  if (!event.target.closest('[data-tab="service-history-pane"]')) return;
   requestAnimationFrame(refreshServiceHistoryHeight);
 });
 window.addEventListener('resize', () => {
-  if (!document.getElementById('venue')?.classList.contains('active')) return;
+  if (!document.getElementById('service-history-pane')?.classList.contains('active')) return;
   requestAnimationFrame(refreshServiceHistoryHeight);
 });
 function addRow(table, values = {}) {

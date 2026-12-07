@@ -6540,7 +6540,7 @@ document.querySelector('[name="ceremony_offerings"]')
         <section class="relocation-form-card relocation-kinship-card">
           <div class="relocation-kinship-sheet-wrap">
             <div class="relocation-kinship-sheet">
-              <h2>親屬關係表</h2>
+              <h2>親屬系統表</h2>
               <div class="relocation-kinship-generations">
                 ${Array.from({ length: 8 }, (_, generationIndex) => `
                   <div class="relocation-kinship-generation" data-kinship-generation="${generationIndex}">
@@ -7153,7 +7153,7 @@ document.querySelector('[name="ceremony_offerings"]')
   const relocationPdfButton = document.createElement('button');
   relocationPdfButton.type = 'button';
   relocationPdfButton.className = 'btn relocation-pdf-export';
-  relocationPdfButton.textContent = '匯出 PDF';
+  relocationPdfButton.textContent = '系統表匯出';
   if (relocationSaveButton) {
     relocationSaveButton.classList.add('relocation-top-save');
     relocationSaveButton.setAttribute('form', 'relocationCaseForm');

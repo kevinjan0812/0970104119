@@ -2728,8 +2728,23 @@ html {
 }
 
 .relocation-top-save,
-.relocation-word-export {
+.relocation-word-export,
+.relocation-pdf-export {
   min-width: 118px;
+}
+
+.relocation-pdf-export,
+.relocation-pdf-export:hover,
+.relocation-pdf-export:focus {
+  border-color: #0f766e !important;
+  background: #0f766e !important;
+  color: #fff !important;
+  box-shadow: 0 4px 0 #115e59, 0 7px 14px rgba(15, 118, 110, .22) !important;
+}
+
+.relocation-pdf-export:hover {
+  border-color: #115e59 !important;
+  background: #0d625c !important;
 }
 
 .relocation-top-save,

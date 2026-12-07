@@ -7085,27 +7085,27 @@ document.querySelector('[name="ceremony_offerings"]')
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; background: #fff; color: #111827; }
         body { font-family: "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif; }
-        .print-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3mm; color: #334155; font-size: 9pt; }
-        .print-header strong { color: #111827; font-size: 13pt; }
+        .print-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2mm; color: #334155; font-size: 14px; }
+        .print-header strong { color: #111827; font-size: 18px; }
         .relocation-kinship-sheet { width: 100%; min-width: 0; padding: 0; }
-        .relocation-kinship-sheet > h2 { margin: 0 0 3mm; color: #111827; font-size: 17pt; text-align: center; letter-spacing: .16em; }
-        .relocation-kinship-generations { display: grid; gap: 2mm; }
+        .relocation-kinship-sheet > h2 { margin: 0 0 2mm; color: #111827; font-size: 22px; text-align: center; letter-spacing: .16em; }
+        .relocation-kinship-generations { display: grid; gap: 1.5mm; }
         .relocation-kinship-generation { position: relative; display: grid; grid-template-columns: 22mm repeat(7, minmax(0, 1fr)); gap: 2.5mm; align-items: stretch; }
         .relocation-kinship-generation:not(:last-child)::after { position: absolute; right: 2mm; bottom: -1mm; left: 25mm; border-bottom: .25mm solid #64748b; content: ''; }
-        .relocation-kinship-row-labels { display: grid; grid-template-rows: 6mm 9mm; align-items: center; color: #1f2937; font-size: 7.5pt; font-weight: 700; text-align: right; }
-        .relocation-kinship-person { position: relative; z-index: 1; display: grid; grid-template-rows: 6mm 9mm; border: .25mm solid #334155; background: #fff; }
-        .print-kinship-value, .print-kinship-name { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; padding: .5mm 1mm; text-align: center; font-size: 8pt; line-height: 1.1; overflow-wrap: anywhere; }
+        .relocation-kinship-row-labels { display: grid; grid-template-rows: 5.5mm 7mm; align-items: center; color: #1f2937; font-size: 14px; font-weight: 700; text-align: right; }
+        .relocation-kinship-person { position: relative; z-index: 1; display: grid; grid-template-rows: 5.5mm 7mm; border: .25mm solid #334155; background: #fff; }
+        .print-kinship-value, .print-kinship-name { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; padding: .35mm 1mm; text-align: center; font-size: 14px; line-height: 1.1; overflow-wrap: anywhere; }
         .print-kinship-name { border-top: .25mm solid #94a3b8; }
         .relocation-kinship-person.is-highlighted .print-kinship-name { background: #fff1a8; color: #9a4d00; font-weight: 800; }
         .relocation-kinship-generation:not(:last-child) .relocation-kinship-person::after,
         .relocation-kinship-generation:last-child .relocation-kinship-person:nth-child(5)::after { position: absolute; right: 50%; bottom: -4mm; z-index: 2; color: #111827; content: '▼'; font-size: 7pt; transform: translateX(50%); }
-        .relocation-kinship-applicant { display: grid; grid-template-columns: 22mm repeat(7, minmax(0, 1fr)); gap: 2.5mm; justify-items: center; width: 100%; margin: 3mm 0 2mm; }
-        .relocation-kinship-applicant .print-kinship-value { grid-column: 5; grid-row: 1; width: 32mm; min-height: 12mm; border: .75mm double #334155; font-size: 10pt; }
-        .relocation-kinship-applicant strong { grid-column: 5; grid-row: 2; margin-top: 1mm; font-size: 10pt; letter-spacing: .06em; white-space: nowrap; }
-        .relocation-kinship-statement { max-width: none; margin: 0 auto; font-size: 8.5pt; line-height: 1.45; }
+        .relocation-kinship-applicant { display: grid; grid-template-columns: 22mm repeat(7, minmax(0, 1fr)); gap: 2.5mm; justify-items: center; width: 100%; margin: 2mm 0 1mm; }
+        .relocation-kinship-applicant .print-kinship-value { grid-column: 5; grid-row: 1; width: 30mm; min-height: 9mm; border: .75mm double #334155; font-size: 14px; }
+        .relocation-kinship-applicant strong { grid-column: 5; grid-row: 2; margin-top: .5mm; font-size: 14px; letter-spacing: .06em; white-space: nowrap; }
+        .relocation-kinship-statement { max-width: none; margin: 0 auto; font-size: 14px; line-height: 1.35; }
         .relocation-kinship-statement p { margin: 0; }
         .relocation-kinship-statement .print-kinship-value { display: inline-flex; width: 12mm; min-height: 5mm; border-bottom: .25mm solid #111827; vertical-align: middle; }
-        .relocation-kinship-statement label { display: flex; justify-content: center; align-items: center; gap: 2mm; margin-top: 3mm; font-size: 9pt; font-weight: 700; }
+        .relocation-kinship-statement label { display: flex; justify-content: center; align-items: center; gap: 2mm; margin-top: 2mm; font-size: 14px; font-weight: 700; }
         .relocation-kinship-statement label .print-kinship-value { width: 42mm; min-height: 6mm; border-bottom: .25mm solid #111827; }
         .relocation-kinship-statement label span { font-weight: 400; }
       </style></head><body>

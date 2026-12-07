@@ -725,7 +725,7 @@ let existing=localStorage.getItem(K);if(existing)load(JSON.parse(existing));else
     };
 
     makeSelect('burial_type', ['火化', '土葬', '樹葬', '海葬', '植存', '其他']);
-    makeSelect('tablet_handling', ['化香火袋隨罐', '化香火罐返主', '整坐牌位返主', '不留']);
+    makeSelect('tablet_handling', ['化香火袋隨罐', '化香火籃返主', '化香火罐返主', '整坐牌位返主', '不留']);
     rename('burial_location', '安葬地點');
     rename('spirit_location', '返主安靈地點');
     rename('bath_towels', '外家浴巾');

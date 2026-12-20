@@ -1365,39 +1365,6 @@ html {
     font-weight: 700;
     cursor: text;
   }
-  #vendorsTable .vendor-line-cell select {
-    min-height: 36px;
-    margin-bottom: 8px;
-    padding: 0 30px 0 9px;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    background: #fff;
-    color: var(--text);
-  }
-  #vendorsTable .vendor-line-order {
-    min-height: 36px;
-    border: 0;
-    border-radius: 7px;
-    background: #1677d2;
-    color: #fff;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  #vendorsTable .vendor-line-order:hover {
-    background: #0f65b6;
-  }
-  #vendorsTable .vendor-line-order:disabled {
-    cursor: wait;
-    opacity: .65;
-  }
-  #vendorsTable .vendor-line-order.vendor-line-complete,
-  #vendorsTable .vendor-line-order.vendor-line-complete:disabled {
-    background: #c92a2a;
-    color: #fff;
-    cursor: not-allowed;
-    opacity: 1;
-  }
 
 .case-overview-view .overview-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1538,32 +1505,9 @@ html {
     width: max-content;
   }
 
-#ceremony .ritual-schedule-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  #lineAutoOrder {
-    border: 0;
-    border-radius: 9px;
-    padding: 9px 16px;
-    background: #1677d2;
-    color: #fff;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  #lineAutoOrder:hover { background: #0f65b6; }
-  #lineAutoOrder:disabled {
-    cursor: wait;
-    opacity: .65;
-  }
-
 #schedules {
     table-layout: fixed;
-    min-width: 700px;
+    min-width: 640px;
   }
 
   #ceremony .schedule-heading {
@@ -1591,54 +1535,7 @@ html {
   #schedules .schedule-entry-header .schedule-header-action-cell {
     padding-right: 6px;
     padding-left: 6px;
-    text-align: right;
-  }
-  #schedules .schedule-header-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-  #schedules .schedule-auto-order-choice {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 34px;
-    padding: 6px;
-    border: 1px solid #91b9b2;
-    border-radius: 8px;
-    background: #fff;
-    color: #245f57;
-    font-size: 12px;
-    font-weight: 800;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  #schedules tbody input.schedule-auto-order-checkbox {
-    flex: 0 0 16px;
-    width: 16px !important;
-    min-width: 16px !important;
-    height: 16px !important;
-    min-height: 16px !important;
-    margin: 0 !important;
-    accent-color: #1677d2;
-    cursor: pointer;
-  }
-  #schedules .schedule-auto-order-choice.is-ordered {
-    border-color: #c62828;
-    background: #c62828;
-    color: #fff;
-    cursor: not-allowed;
-  }
-  #schedules .schedule-auto-order-choice.is-ordered .schedule-auto-order-checkbox {
-    accent-color: #fff;
-    cursor: not-allowed;
-  }
-  #schedules .schedule-entry-header.schedule-order-complete th {
-    background: #fff0f0;
+    text-align: center;
   }
   #schedules .schedule-entry-header .schedule-header-action-cell .remove {
     box-sizing: border-box;
@@ -1684,31 +1581,6 @@ html {
       min-height: 40.8px !important;
     }
   }
-  #schedules .schedule-remark-row > td {
-    padding: 0 12px 12px;
-    text-align: left;
-    vertical-align: top;
-  }
-  #schedules .schedule-remark-row label {
-    display: block;
-    color: #2f4643;
-    font-size: 13px !important;
-    font-weight: 800;
-    margin-bottom: 5px;
-  }
-  #schedules textarea[name="schedule_remark"] {
-    box-sizing: border-box;
-    display: block;
-    width: 600px;
-    max-width: 100%;
-    height: 48px;
-    min-height: 48px;
-    padding: 12px 11px;
-    overflow: hidden;
-    resize: none;
-    white-space: pre-wrap;
-    line-height: 1.5;
-  }
   #schedules th,
   #schedules td {
     text-align: center;
@@ -1718,66 +1590,20 @@ html {
   #schedules th:nth-child(1),
   #schedules td:nth-child(1) { width: 130px; min-width: 110px; max-width: 160px; }
   #schedules th:nth-child(2),
-  #schedules td:nth-child(2) { width: 125px; min-width: 115px; max-width: 150px; }
+  #schedules td:nth-child(2) { width: 144px; min-width: 115px; max-width: 150px; }
   #schedules th:nth-child(3),
-  #schedules td:nth-child(3) { width: 86px; min-width: 80px; max-width: 100px; }
+  #schedules td:nth-child(3) { width: 100px; min-width: 80px; max-width: 100px; }
   #schedules th:nth-child(4),
   #schedules td:nth-child(4) { width: 68px; min-width: 60px; max-width: 80px; }
   #schedules th:nth-child(5),
-  #schedules td:nth-child(5) { width: auto; min-width: 240px; max-width: 520px; }
-  #schedules th:nth-child(6),
-  #schedules td:nth-child(6) { width: 164px; min-width: 154px; max-width: 180px; }
-  #schedules .schedule-action-cell {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 7px;
-  }
-  #schedules .schedule-google-calendar,
-  #schedules .schedule-google-calendar-link {
-    min-height: 38px;
-    padding: 7px 9px;
-    border: 1px solid #1a73e8;
-    border-radius: 8px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 800;
-    line-height: 1.25;
-    cursor: pointer;
+  #schedules td:nth-child(5) { width: auto; min-width: 140px; }
+  #schedules .schedule-header-action-cell { width: 74px; }
+  #caseForm #schedules input:is([name="schedule_date"], [name="schedule_time"]) {
+    width: 100% !important;
+    max-width: none;
+    min-width: 0;
+    padding-inline: 6px;
     text-align: center;
-    text-decoration: none;
-  }
-  #schedules .schedule-google-calendar {
-    border-color: #1769c2;
-    background: #1769c2;
-    color: #fff;
-  }
-  #schedules .schedule-google-calendar-link {
-    background: #fff;
-    color: #1769c2;
-  }
-  #schedules .schedule-google-calendar:hover { background: #125aa8; }
-  #schedules .schedule-google-calendar-link:hover { background: #eef5ff; }
-  #schedules .schedule-google-calendar:active,
-  #schedules .schedule-google-calendar-link:active { transform: translateY(2px); }
-  #schedules .schedule-google-calendar:disabled {
-    cursor: wait;
-    opacity: .65;
-  }
-  #schedules .schedule-google-calendar.is-calendar-success {
-    border-color: #c62828;
-    background: #c62828;
-    color: #fff;
-  }
-  #schedules .schedule-google-calendar.is-calendar-update {
-    border-color: #16836f;
-    background: #16836f;
-    color: #fff;
-  }
-  #schedules .schedule-google-calendar.is-calendar-error {
-    border-color: #b33a3a;
-    background: #b33a3a;
-    color: #fff;
   }
   #schedules tbody input {
     box-sizing: border-box;
@@ -3128,7 +2954,7 @@ html {
 
   #ceremony #schedules .schedule-main-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(92px, 1.05fr) minmax(68px, .72fr);
+    grid-template-columns: minmax(0, 1fr) minmax(104px, 1.1fr) minmax(68px, .72fr);
     gap: 10px 8px;
     width: 100%;
   }
@@ -3153,8 +2979,9 @@ html {
 
   #ceremony #schedules .schedule-main-row {
     padding: 0 10px 10px;
-    border-right: 1px solid var(--line);
-    border-left: 1px solid var(--line);
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
     background: #fff;
   }
 
@@ -3219,14 +3046,6 @@ html {
     grid-row: 2;
   }
 
-  #ceremony #schedules .schedule-main-row > .schedule-action-cell {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 8px;
-  }
-
   #ceremony #schedules .schedule-entry-header .schedule-header-remove {
     width: auto;
     min-width: 0;
@@ -3236,39 +3055,9 @@ html {
     margin: 0;
   }
 
-  #ceremony #schedules .schedule-header-actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  #ceremony #schedules .schedule-main-row input,
-  #ceremony #schedules .schedule-google-calendar,
-  #ceremony #schedules .schedule-google-calendar-link {
+  #ceremony #schedules .schedule-main-row input {
     width: 100% !important;
     min-width: 0 !important;
-    max-width: none !important;
-  }
-
-  #ceremony #schedules .schedule-remark-row {
-    display: block;
-    width: 100%;
-  }
-
-  #ceremony #schedules .schedule-remark-row > td:first-child {
-    display: block;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    padding: 0 10px 10px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-    border-radius: 0 0 10px 10px;
-    background: #fff;
-  }
-
-  #ceremony #schedules textarea[name="schedule_remark"] {
-    width: 100% !important;
     max-width: none !important;
   }
 
@@ -4168,7 +3957,7 @@ html {
   }
   #vendorsTable {
     table-layout: fixed;
-    min-width: 720px;
+    min-width: 600px;
   }
   #vendorsTable > thead > tr > th,
   #vendorsTable > tbody > tr > td {
@@ -4184,70 +3973,30 @@ html {
   #vendorsTable > tbody > tr > td:nth-child(1),
   #vendorsTable > thead > tr > th:nth-child(2),
   #vendorsTable > tbody > tr > td:nth-child(2) {
-    width: 120px;
+    width: 22%;
   }
   #vendorsTable > thead > tr > th:nth-child(3),
   #vendorsTable > tbody > tr > td:nth-child(3) {
-    width: 140px;
+    width: auto;
   }
   #vendorsTable > thead > tr > th:nth-child(4),
   #vendorsTable > tbody > tr > td:nth-child(4),
   #vendorsTable > thead > tr > th:nth-child(5),
   #vendorsTable > tbody > tr > td:nth-child(5) {
-    width: 56px;
+    width: 66px;
   }
   #vendorsTable > thead > tr > th:nth-child(6),
   #vendorsTable > tbody > tr > td:nth-child(6) {
-    width: 166px;
-  }
-  #vendorsTable > thead > tr > th:nth-child(7),
-  #vendorsTable > tbody > tr > td:nth-child(7) {
-    /* Let the trailing action column absorb table-wide extra space so the
-       requested item/vendor/note widths remain fixed. */
-    width: auto;
-    min-width: 54px;
+    width: 74px;
   }
   #vendorsTable input[name="vendor_item"],
-  #vendorsTable input[name="vendor_name"] {
-    box-sizing: border-box;
-    width: 120px !important;
-    max-width: 120px;
-    margin-inline: auto;
-  }
+  #vendorsTable input[name="vendor_name"],
   #vendorsTable input[name="vendor_note"] {
     box-sizing: border-box;
-    width: 140px !important;
-    max-width: 140px;
+    width: 100% !important;
+    min-width: 0;
     margin-inline: auto;
   }
-  #vendorsTable .vendor-line-cell {
-    width: 166px;
-    min-width: 166px;
-  }
-  #vendorsTable .vendor-line-cell select,
-  #vendorsTable .vendor-line-order {
-    display: block;
-    box-sizing: border-box;
-    width: 150px !important;
-    max-width: 150px;
-    margin-inline: auto;
-  }
-  @media (max-width: 850px) {
-    #vendorsTable {
-      min-width: 760px;
-    }
-    #vendorsTable > thead > tr > th:nth-child(1),
-    #vendorsTable > tbody > tr > td:nth-child(1),
-    #vendorsTable > thead > tr > th:nth-child(2),
-    #vendorsTable > tbody > tr > td:nth-child(2) {
-      width: 136px;
-    }
-    #vendorsTable > thead > tr > th:nth-child(3),
-    #vendorsTable > tbody > tr > td:nth-child(3) {
-      width: 156px;
-    }
-  }
-
   /* 手機版廠商確認單改為卡片排列，完整顯示備註與操作按鈕。 */
   @media (max-width: 560px) {
     #vendors > .table-wrap {
@@ -4314,11 +4063,9 @@ html {
     #vendorsTable > tbody > tr > td:nth-child(3)::before { content: "備註"; }
     #vendorsTable > tbody > tr > td:nth-child(4)::before { content: "已下單"; }
     #vendorsTable > tbody > tr > td:nth-child(5)::before { content: "已對單"; }
-    #vendorsTable > tbody > tr > td:nth-child(6)::before { content: "LINE 群組與下單"; }
 
     #vendorsTable > tbody > tr > td:nth-child(3),
-    #vendorsTable > tbody > tr > td:nth-child(6),
-    #vendorsTable > tbody > tr > td:nth-child(7) {
+    #vendorsTable > tbody > tr > td:nth-child(6) {
       grid-column: 1 / -1;
     }
 
@@ -4359,28 +4106,7 @@ html {
       margin: 0;
     }
 
-    #vendorsTable .vendor-line-cell {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(106px, auto);
-      gap: 8px;
-      width: auto !important;
-      min-width: 0 !important;
-    }
-
-    #vendorsTable .vendor-line-cell::before {
-      grid-column: 1 / -1;
-    }
-
-    #vendorsTable .vendor-line-cell select,
-    #vendorsTable .vendor-line-order {
-      width: 100% !important;
-      min-width: 0 !important;
-      max-width: none !important;
-      min-height: 44px;
-      margin: 0;
-    }
-
-    #vendorsTable > tbody > tr > td:nth-child(7) .remove {
+    #vendorsTable > tbody > tr > td:nth-child(6) .remove {
       width: 100%;
       min-width: 0;
       min-height: 44px;
@@ -4389,23 +4115,6 @@ html {
 
     #vendorsTable .row-drag-cell {
       display: none !important;
-    }
-  }
-  #lineAutoOrder.line-order-complete,
-  #lineAutoOrder.line-order-complete:disabled { background: #c92a2a; border-color: #c92a2a; color: #fff; cursor: not-allowed; opacity: 1; }
-  .ritual-schedule-heading { display:flex; align-items:center; }
-  .line-order-controls { display:flex; align-items:center; gap:8px; margin-left:auto; }
-  #lineOrderGroup { min-width:150px; height:38px; padding:0 30px 0 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--text); }
-  @media (min-width: 851px) {
-    #ceremony .ritual-schedule-heading,
-    #ceremony .ritual-schedule-heading .line-order-controls {
-      height: 40.8px;
-      min-height: 40.8px;
-    }
-    #ceremony .ritual-schedule-heading #lineOrderGroup {
-      height: 40.8px !important;
-      min-height: 40.8px !important;
-      padding: 0 30px 0 10px;
     }
   }
   .date-selection-pane .table-wrap { width: fit-content; max-width: 100%; margin-top: 18px; }
@@ -4527,7 +4236,6 @@ html {
   .date-basic-summary-values .date-basic-summary-lunar { width:150px; color:#489e1a; -webkit-text-fill-color:#489e1a; background:#f3faf7; font-weight:800; opacity:1; }
   .date-basic-summary-values .date-basic-summary-time { field-sizing:content; width:fit-content; min-width:7ch; max-width:8ch; }
   .date-basic-summary-values .date-basic-summary-branch { width:50px; padding-left:2px; padding-right:2px; text-align:center; color:#489e1a; -webkit-text-fill-color:#489e1a; background:#f3faf7; font-weight:800; opacity:1; }
-  .ritual-schedule-heading .line-order-controls #lineOrderGroup { margin-left:0; }
   @media (max-width: 850px) {
     #basic .form-grid {
       grid-template-columns:minmax(0,1fr) !important;

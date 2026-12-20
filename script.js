@@ -173,26 +173,6 @@ function configureAutoGrowingTextarea(textarea) {
   });
   requestAnimationFrame(() => refreshAutoGrowingTextarea(textarea));
 }
-function refreshScheduleRemarkHeights(root = document) {
-  root.querySelectorAll?.('#schedules textarea[name="schedule_remark"]')
-    .forEach(refreshAutoGrowingTextarea);
-}
-const scheduleTableForAutoGrow = document.getElementById('schedules');
-if (scheduleTableForAutoGrow && 'ResizeObserver' in window) {
-  let autoGrowResizeQueued = false;
-  new ResizeObserver(() => {
-    if (autoGrowResizeQueued) return;
-    autoGrowResizeQueued = true;
-    requestAnimationFrame(() => {
-      autoGrowResizeQueued = false;
-      refreshScheduleRemarkHeights();
-    });
-  }).observe(scheduleTableForAutoGrow);
-}
-document.addEventListener('click', event => {
-  if (!event.target.closest('[data-tab="ceremony"]')) return;
-  requestAnimationFrame(() => refreshScheduleRemarkHeights());
-});
 function refreshServiceHistoryHeight() {
   refreshAutoGrowingTextarea(document.querySelector('#service-history-pane textarea[name="notes"]'));
 }
@@ -215,9 +195,8 @@ function addRow(table, values = {}) {
     document.getElementById('schedules')?.tHead?.remove();
     const scheduleHeader = document.createElement('tr');
     scheduleHeader.className = 'schedule-entry-header';
-    scheduleHeader.innerHTML = '<th>項目</th><th>日期</th><th>時間</th><th>人數</th><th>地點</th><th class="schedule-header-action-cell"></th>';
-    const autoOrderSelected = values.autoOrderSelected === true || values.auto_order_selected === true;
-    scheduleHeader.lastElementChild.innerHTML = `<div class="schedule-header-actions"><label class="schedule-auto-order-choice"><input class="schedule-auto-order-checkbox" type="checkbox" ${autoOrderSelected ? 'checked' : ''} aria-label="納入自動下單"><span>自動下單</span></label>${remove()}</div>`;
+    scheduleHeader.innerHTML = '<th>項目</th><th>日期</th><th>時間</th><th>人數</th><th>地點</th><th class="schedule-header-action-cell" rowspan="2"></th>';
+    scheduleHeader.lastElementChild.innerHTML = remove();
     const scheduleDeleteButton = scheduleHeader.querySelector('.remove');
     scheduleDeleteButton.textContent = '刪除';
     scheduleDeleteButton.classList.add('schedule-header-remove');
@@ -225,33 +204,20 @@ function addRow(table, values = {}) {
     scheduleDeleteButton.title = '刪除此筆功德法事';
     const scheduleNoteValue = values.note ?? getScheduleLocationShortcutValue();
     tr.className = 'schedule-main-row';
-    tr.dataset.googleCalendarEventId = values.googleCalendarEventId || values.google_calendar_event_id || '';
-    tr.dataset.googleCalendarSyncId = values.googleCalendarSyncId || values.google_calendar_sync_id || crypto.randomUUID();
-    tr.dataset.googleCalendarSyncedSignature = values.googleCalendarSyncedSignature || values.google_calendar_synced_signature || '';
+    // 重新儲存舊案件時，保留已從表單移除的備註與串接紀錄。
+    tr._scheduleMetadata = {
+      remark: values.remark || '',
+      autoOrderSelected: values.autoOrderSelected === true || values.auto_order_selected === true,
+      googleCalendarEventId: values.googleCalendarEventId || values.google_calendar_event_id || '',
+      googleCalendarSyncId: values.googleCalendarSyncId || values.google_calendar_sync_id || '',
+      googleCalendarSyncedSignature: values.googleCalendarSyncedSignature || values.google_calendar_synced_signature || ''
+    };
     const scheduleTimeMatch = String(values.time || '').trim().match(/^([01]?\d|2[0-3]):?([0-5]\d)$/);
     const scheduleTimeValue = scheduleTimeMatch
       ? `${scheduleTimeMatch[1].padStart(2, '0')}:${scheduleTimeMatch[2]}`
       : '';
-    tr.innerHTML = `<td class="schedule-item-cell">${input('schedule_item','text',values.item||'')}<div class="schedule-row-notes"><label>備註</label><textarea name="schedule_remark" rows="1"></textarea></div></td><td>${input('schedule_date','text',values.date||'')}</td><td><input name="schedule_time" value="${scheduleTimeValue}" aria-label="功德法事時間"></td><td><input name="schedule_people" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="功德法事人數" value="${values.people||''}"></td><td>${input('schedule_note','text',scheduleNoteValue)}</td><td></td>`;
-    const scheduleActionCell = tr.lastElementChild;
-    scheduleActionCell?.classList.add('schedule-action-cell');
-    const googleCalendarButton = document.createElement('button');
-    googleCalendarButton.type = 'button';
-    googleCalendarButton.className = 'schedule-google-calendar';
-    googleCalendarButton.textContent = tr.dataset.googleCalendarEventId
-      ? '已加入'
-      : '加入GOOGLE日曆';
-    scheduleActionCell?.prepend(googleCalendarButton);
-    const scheduleRemark = tr.querySelector('[name="schedule_remark"]');
-    scheduleRemark.value = values.remark || '';
-    configureAutoGrowingTextarea(scheduleRemark);
-    const remarkRow = document.createElement('tr');
-    remarkRow.className = 'schedule-remark-row';
-    remarkRow.innerHTML = '<td colspan="6"><label>備註</label></td>';
-    remarkRow.querySelector('td').append(scheduleRemark);
-    tr.querySelector('.schedule-row-notes')?.remove();
+    tr.innerHTML = `<td class="schedule-item-cell">${input('schedule_item','text',values.item||'')}</td><td>${input('schedule_date','text',values.date||'')}</td><td><input name="schedule_time" value="${scheduleTimeValue}" aria-label="功德法事時間"></td><td><input name="schedule_people" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="功德法事人數" value="${values.people||''}"></td><td>${input('schedule_note','text',scheduleNoteValue)}</td>`;
     tr._scheduleHeaderRow = scheduleHeader;
-    tr._scheduleRemarkRow = remarkRow;
     configure24HourTimeInput(tr.querySelector('[name="schedule_time"]'));
     const schedulePeople = tr.querySelector('[name="schedule_people"]');
     schedulePeople.addEventListener('keydown', event => {
@@ -274,7 +240,6 @@ function addRow(table, values = {}) {
       <td>${input('vendor_note','text',values.note||'')}</td>
       <td><input type="checkbox" name="vendor_notified" ${values.notified?'checked':''}></td>
       <td><input type="checkbox" name="vendor_confirmed" ${values.confirmed?'checked':''}></td>
-      <td class="vendor-line-cell"><select class="vendor-line-group" aria-label="選擇 LINE 群組"><option value="">載入群組中…</option></select><button type="button" class="vendor-line-order">自動下單</button></td>
       <td>${remove()}</td>
     `;
     tr.dataset.vendorLineGroup = values.lineGroupId || '';
@@ -285,17 +250,14 @@ function addRow(table, values = {}) {
   }
   if (table === 'schedules') tableBody.append(tr._scheduleHeaderRow);
   tableBody.append(tr);
-  if (table === 'schedules') tableBody.append(tr._scheduleRemarkRow);
   syncLunarDates(tr);
   window.refreshContentSizedFields?.(tr);
-  if (table === 'schedules') window.prepareScheduleCalendarRow?.(tr);
   const removeButton = table === 'schedules'
     ? tr._scheduleHeaderRow?.querySelector('.remove')
     : tr.querySelector('.remove');
   removeButton.onclick = () => {
     tr._scheduleHeaderRow?.remove();
     tr.remove();
-    tr._scheduleRemarkRow?.remove();
     save();
     updateMetrics();
   };
@@ -314,20 +276,6 @@ function fillDefaults({ seedVendors = true } = {}){
   });
   if (!$('#ritualsTable tbody')?.rows.length) addRow('ritualsTable');
 }
-function scheduleRemarkControl(row) {
-  const remarkRow = row?._scheduleRemarkRow
-    || (row?.nextElementSibling?.classList.contains('schedule-remark-row')
-      ? row.nextElementSibling
-      : null);
-  return remarkRow?.querySelector('[name="schedule_remark"]') || null;
-}
-function scheduleAutoOrderControl(row) {
-  const headerRow = row?._scheduleHeaderRow
-    || (row?.previousElementSibling?.classList.contains('schedule-entry-header')
-      ? row.previousElementSibling
-      : null);
-  return headerRow?.querySelector('.schedule-auto-order-checkbox') || null;
-}
 function rows(table,fields){
   const body=$('#'+table+' tbody');
   if(!body)return [];
@@ -337,11 +285,7 @@ function rows(table,fields){
     time:r.querySelector('[name="schedule_time"]')?.value||'',
     people:r.querySelector('[name="schedule_people"]')?.value||'',
     note:r.querySelector('[name="schedule_note"]')?.value||'',
-    remark:scheduleRemarkControl(r)?.value||'',
-    autoOrderSelected:Boolean(scheduleAutoOrderControl(r)?.checked),
-    googleCalendarEventId:r.dataset.googleCalendarEventId||'',
-    googleCalendarSyncId:r.dataset.googleCalendarSyncId||'',
-    googleCalendarSyncedSignature:r.dataset.googleCalendarSyncedSignature||''
+    ...r._scheduleMetadata
   }));
   return [...body.rows].map(r=>Object.fromEntries(fields.map((f,i)=>{
     const control=r.cells[i]?.querySelector('input,select,textarea');
@@ -496,7 +440,7 @@ function collect() {
     note: row.querySelector('[name="vendor_note"]')?.value || '',
     notified: Boolean(row.querySelector('[name="vendor_notified"]')?.checked),
     confirmed: Boolean(row.querySelector('[name="vendor_confirmed"]')?.checked),
-    lineGroupId: row.querySelector('.vendor-line-group')?.value || row.dataset.vendorLineGroup || '',
+    lineGroupId: row.dataset.vendorLineGroup || '',
     lineOrdered: row.dataset.vendorLineOrdered === 'true'
   }));
   const data = {
@@ -636,9 +580,6 @@ let existing=localStorage.getItem(K);if(existing)load(JSON.parse(existing));else
   const scheduleBlock = document.querySelector('#schedules')?.closest('.block');
   const title = scheduleBlock?.querySelector('.fieldset-title');
   if (!scheduleBlock || !title) return;
-
-  const locationHeading = scheduleBlock.querySelector('#schedules thead th:nth-child(5)');
-  if (locationHeading) locationHeading.textContent = '地點';
 
   title.classList.add('schedule-heading');
 
@@ -2978,7 +2919,6 @@ document.querySelector('.top .actions button[onclick*="window.print"]')?.remove(
     window.refreshBasicLunarDates?.();
     updateMetrics();
     window.__syncDateCaseSummary?.();
-    window.__refreshLineOrderButton?.();
     const customSortToggle = document.getElementById('customSortToggle');
     if (customSortToggle) customSortToggle.hidden = false;
     window.setTimeout(() => {
@@ -3251,183 +3191,6 @@ document.querySelector('.top .actions button[onclick*="window.print"]')?.remove(
   const venue = document.getElementById('venue');
   if (venue) observer.observe(venue, { childList: true, subtree: true });
   updateAll();
-})();
-
-;
-
-(() => {
-  const table = document.getElementById('vendorsTable');
-  const body = table?.tBodies?.[0];
-  const form = document.getElementById('caseForm');
-  if (!table || !body || !form) return;
-
-  let lineGroups = [];
-  let groupsLoaded = false;
-
-  const rowControls = row => ({
-    item: row.querySelector('[name="vendor_item"]'),
-    vendor: row.querySelector('[name="vendor_name"]'),
-    note: row.querySelector('[name="vendor_note"]'),
-    ordered: row.querySelector('[name="vendor_notified"]'),
-    matched: row.querySelector('[name="vendor_confirmed"]'),
-    group: row.querySelector('.vendor-line-group'),
-    button: row.querySelector('.vendor-line-order')
-  });
-
-  const refreshButton = row => {
-    const { button } = rowControls(row);
-    if (!button) return;
-    const complete = row.dataset.vendorLineOrdered === 'true';
-    button.classList.toggle('vendor-line-complete', complete);
-    button.textContent = complete ? '已下單' : '自動下單';
-    button.disabled = complete;
-  };
-
-  const populateGroupSelect = select => {
-    if (!select) return;
-    const row = select.closest('tr');
-    const selected = select.value || row?.dataset.vendorLineGroup || '';
-    select.replaceChildren();
-
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = groupsLoaded
-      ? (lineGroups.length ? '選擇群組' : '尚無可用群組')
-      : '載入群組中…';
-    select.append(placeholder);
-
-    lineGroups.forEach(group => {
-      const option = document.createElement('option');
-      option.value = String(group.group_id || '');
-      option.textContent = String(group.group_name || 'LINE 群組');
-      select.append(option);
-    });
-
-    if (selected && !lineGroups.some(group => String(group.group_id) === selected)) {
-      const unavailable = document.createElement('option');
-      unavailable.value = selected;
-      unavailable.textContent = '原選擇群組（目前不可用）';
-      select.append(unavailable);
-    }
-    select.value = selected;
-  };
-
-  const prepareRows = () => {
-    [...body.rows].forEach(row => {
-      const { group } = rowControls(row);
-      populateGroupSelect(group);
-      refreshButton(row);
-    });
-  };
-
-  const loadGroups = async () => {
-    const cloud = window.funeralCloud?.client;
-    const companyId = window.funeralCloud?.companyId;
-    if (!cloud || !companyId) {
-      groupsLoaded = true;
-      lineGroups = [];
-      prepareRows();
-      return;
-    }
-    const { data, error } = await cloud.from('line_groups')
-      .select('group_id, group_name')
-      .eq('company_id', companyId)
-      .eq('active', true)
-      .order('bound_at', { ascending: true });
-    groupsLoaded = true;
-    lineGroups = error || !Array.isArray(data) ? [] : data;
-    prepareRows();
-  };
-
-  new MutationObserver(records => {
-    if (records.some(record => record.addedNodes.length)) prepareRows();
-  }).observe(body, { childList: true });
-
-  table.addEventListener('change', event => {
-    const select = event.target.closest('.vendor-line-group');
-    if (!select) return;
-    const row = select.closest('tr');
-    if (!row) return;
-    row.dataset.vendorLineGroup = select.value;
-    row.dataset.vendorLineOrdered = 'false';
-    refreshButton(row);
-  });
-
-  table.addEventListener('input', event => {
-    if (!event.target.matches('[name="vendor_item"], [name="vendor_name"], [name="vendor_note"]')) return;
-    const row = event.target.closest('tr');
-    if (!row || row.dataset.vendorLineOrdered !== 'true') return;
-    row.dataset.vendorLineOrdered = 'false';
-    const ordered = row.querySelector('[name="vendor_notified"]');
-    if (ordered) ordered.checked = false;
-    refreshButton(row);
-  });
-
-  table.addEventListener('click', async event => {
-    const button = event.target.closest('.vendor-line-order');
-    if (!button) return;
-    const row = button.closest('tr');
-    if (!row) return;
-    const controls = rowControls(row);
-    const groupId = String(controls.group?.value || '').trim();
-    const item = String(controls.item?.value || '').trim();
-    if (!item) {
-      window.alert('請先填寫廠商項目。');
-      controls.item?.focus();
-      return;
-    }
-    if (!groupId) {
-      window.alert('請先選擇要傳送的 LINE 群組。');
-      controls.group?.focus();
-      return;
-    }
-    if (!window.funeralCloud?.sendLineOrder) {
-      window.alert('LINE 自動下單尚未完成設定。');
-      return;
-    }
-
-    const caseData = window.collect?.() || {};
-    const vendorOrder = {
-      item,
-      vendor: String(controls.vendor?.value || '').trim(),
-      note: String(controls.note?.value || '').trim()
-    };
-    button.disabled = true;
-    button.textContent = '下單中…';
-    try {
-      const result = await window.funeralCloud.sendLineOrder({
-         event: 'funeral_vendor_auto_order',
-         sent_at: new Date().toISOString(),
-         case_no: caseData.fields?.case_no || '',
-         case_name: caseData.fields?.case_name || '',
-         date: caseData.fields?.funeral_date || '',
-         time: '',
-         location: caseData.fields?.ceremony_location || '',
-         people: '',
-         note: vendorOrder.note,
-         line_group_id: groupId,
-         vendors: [vendorOrder]
-       });
-      row.dataset.vendorLineGroup = groupId;
-      row.dataset.vendorLineOrdered = 'true';
-      if (controls.ordered) {
-        controls.ordered.checked = true;
-        controls.ordered.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      refreshButton(row);
-      window.save?.();
-      window.flash?.(`已由 LINE 官方帳號送出到 ${result.sent || 1} 個群組。`);
-    } catch (error) {
-      row.dataset.vendorLineOrdered = 'false';
-      button.disabled = false;
-      button.textContent = '自動下單';
-      window.alert(`自動下單失敗：${error.message}`);
-    }
-  });
-
-  window.addEventListener('funeral-cloud-ready', loadGroups);
-  window.setTimeout(loadGroups, 700);
-  prepareRows();
 })();
 
 ;
@@ -5096,7 +4859,7 @@ document.querySelector('[name="ceremony_offerings"]')
 
   const prepareSortableItems = root => {
     (root || form).querySelectorAll('table:not(.life-mini-table) > tbody > tr').forEach(row => {
-      if (row.querySelector(':scope > .row-drag-cell')) return;
+      if (row.matches('.schedule-entry-header') || row.querySelector(':scope > .row-drag-cell')) return;
       const cell = document.createElement('td');
       cell.className = 'row-drag-cell';
       const handle = document.createElement('button');
@@ -5159,9 +4922,20 @@ document.querySelector('[name="ceremony_offerings"]')
     if (event.pointerId !== activePointerId || !draggedItem) return;
     event.preventDefault();
     const hit = document.elementFromPoint(event.clientX, event.clientY);
-    const target = hit?.closest('tbody tr, .sortable-field-row');
+    let target = hit?.closest('tbody tr, .sortable-field-row');
+    if (target?.matches('.schedule-entry-header')) target = target.nextElementSibling;
     if (!target || target === draggedItem || target.parentElement !== draggedItem.parentElement) return;
     const bounds = target.getBoundingClientRect();
+    if (draggedItem._scheduleHeaderRow && target._scheduleHeaderRow) {
+      // 表頭的刪除按鈕與排程內容必須一起移動。
+      const top = target._scheduleHeaderRow.getBoundingClientRect().top;
+      const anchor = event.clientY < (top + bounds.bottom) / 2 ? target._scheduleHeaderRow : target.nextSibling;
+      if (anchor !== draggedItem._scheduleHeaderRow) {
+        target.parentElement.insertBefore(draggedItem._scheduleHeaderRow, anchor);
+        target.parentElement.insertBefore(draggedItem, anchor);
+      }
+      return;
+    }
     target.parentElement.insertBefore(
       draggedItem,
       event.clientY < bounds.top + bounds.height / 2 ? target : target.nextSibling
@@ -5614,134 +5388,8 @@ document.querySelector('[name="ceremony_offerings"]')
       [...document.querySelectorAll('#schedules tbody tr.schedule-main-row')].forEach((row, index) => {
         row.dataset.lineOrdered = data?.scheduleOrders?.[index] ? 'true' : 'false';
       });
-      window.__refreshLineOrderButton?.();
       return result;
     };
-  }
-
-  // 只有勾選的法事安排才會送出；送出成功後鎖定該列，避免重複下單。
-  const scheduleTable = document.getElementById('schedules');
-  const scheduleBody = scheduleTable?.tBodies?.[0];
-  const orderHeading = scheduleTable?.closest('.block')?.querySelector('.fieldset-title');
-  if (scheduleBody && orderHeading) {
-    document.getElementById('lineOrderGroup')?.closest('.line-order-controls')?.remove();
-    document.getElementById('lineAutoOrder')?.remove();
-    orderHeading.classList.add('ritual-schedule-heading');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.id = 'lineAutoOrder';
-    button.textContent = '自動下單';
-    button.title = '透過 LINE 官方帳號傳送已勾選的法事排程到所選群組';
-    const controls = document.createElement('div');
-    controls.className = 'line-order-controls';
-    const groupSelect = document.createElement('select');
-    groupSelect.id = 'lineOrderGroup';
-    groupSelect.innerHTML = '<option value="">載入可用群組…</option>';
-    // 把群組選擇與按鈕包成同一組，避免標題列的排版將兩者拉開。
-    controls.append(groupSelect, button);
-    orderHeading?.append(controls);
-    const loadGroups = async () => {
-      const cloud = window.funeralCloud?.client;
-      const companyId = window.funeralCloud?.companyId;
-      if (!cloud || !companyId) {
-        groupSelect.innerHTML = '<option value="">請先登入後載入群組</option>';
-        return;
-      }
-      const { data, error } = await cloud.from('line_groups')
-        .select('group_id, group_name')
-        .eq('company_id', companyId)
-        .eq('active', true)
-        .order('bound_at', { ascending: true });
-      if (error || !data?.length) {
-        groupSelect.innerHTML = '<option value="">尚未綁定可用群組</option>';
-        return;
-      }
-      groupSelect.innerHTML = '<option value="">請選擇傳送群組</option>' + data.map(group =>
-        `<option value="${String(group.group_id).replaceAll('&','&amp;').replaceAll('"','&quot;')}">${String(group.group_name || 'LINE 群組').replaceAll('&','&amp;').replaceAll('<','&lt;')}</option>`
-      ).join('');
-    };
-    window.addEventListener('funeral-cloud-ready', loadGroups);
-    setTimeout(loadGroups, 700);
-    const isFilled = row => [
-      'schedule_item', 'schedule_date', 'schedule_time', 'schedule_people', 'schedule_note'
-    ].some(name => String(row.querySelector(`[name="${name}"]`)?.value || '').trim())
-      || String(scheduleRemarkControl(row)?.value || '').trim() !== '';
-    const scheduleRows = () => [...(scheduleBody?.querySelectorAll('tr.schedule-main-row') || [])];
-    const refresh = () => {
-      const rows = scheduleRows();
-      rows.forEach(row => {
-        const ordered = row.dataset.lineOrdered === 'true';
-        const checkbox = scheduleAutoOrderControl(row);
-        const headerRow = row._scheduleHeaderRow || row.previousElementSibling;
-        const remarkRow = row._scheduleRemarkRow || row.nextElementSibling;
-        if (checkbox) checkbox.disabled = ordered;
-        const choice = checkbox?.closest('.schedule-auto-order-choice');
-        choice?.classList.toggle('is-ordered', ordered);
-        const choiceText = choice?.querySelector('span');
-        const nextChoiceText = ordered ? '已下單' : '自動下單';
-        if (choiceText && choiceText.textContent !== nextChoiceText) {
-          choiceText.textContent = nextChoiceText;
-        }
-        row.classList.toggle('schedule-order-complete', ordered);
-        headerRow?.classList.toggle('schedule-order-complete', ordered);
-        remarkRow?.classList.toggle('schedule-order-complete', ordered);
-      });
-      const pendingRows = rows.filter(row =>
-        isFilled(row)
-        && scheduleAutoOrderControl(row)?.checked
-        && row.dataset.lineOrdered !== 'true'
-      );
-      const hasOrdered = rows.some(row => row.dataset.lineOrdered === 'true');
-      const hasUnorderedContent = rows.some(row => isFilled(row) && row.dataset.lineOrdered !== 'true');
-      if (pendingRows.length) {
-        button.disabled = false;
-        button.classList.remove('line-order-complete');
-        button.textContent = '自動下單';
-      } else if (hasOrdered && !hasUnorderedContent) {
-        button.disabled = true;
-        button.classList.add('line-order-complete');
-        button.textContent = '已下單';
-      } else {
-        button.disabled = true;
-        button.classList.remove('line-order-complete');
-        button.textContent = '請勾選排程';
-      }
-    };
-    window.__refreshLineOrderButton = refresh;
-    new MutationObserver(refresh).observe(scheduleBody, { childList: true, subtree: true });
-    scheduleBody?.addEventListener('input', refresh);
-    scheduleBody?.addEventListener('change', refresh);
-    button.addEventListener('click', async () => {
-      if (!window.funeralCloud?.sendLineOrder) { window.alert('LINE 自動下單尚未完成設定。'); return; }
-      const selectedGroupId = String(groupSelect.value || '').trim();
-      if (!selectedGroupId) { window.alert('請先選擇要傳送的 LINE 群組。'); return; }
-      const rows = scheduleRows();
-      const indexes = rows.map((row, index) => ({ row, index })).filter(entry =>
-        isFilled(entry.row)
-        && scheduleAutoOrderControl(entry.row)?.checked
-        && entry.row.dataset.lineOrdered !== 'true'
-      );
-      if (!indexes.length) { window.alert('請先勾選要自動下單的法事排程。'); refresh(); return; }
-      const caseData = window.collect?.() || {};
-      const schedules = indexes.map(entry => caseData.schedules?.[entry.index]).filter(Boolean);
-      button.disabled = true; button.textContent = '下單中…';
-      try {
-        const result = await window.funeralCloud.sendLineOrder({
-          event: 'funeral_case_auto_order', sent_at: new Date().toISOString(),
-          case_no: caseData.fields?.case_no || '', case_name: caseData.fields?.case_name || '',
-          religion: caseData.fields?.religion || '', ceremony_location: caseData.fields?.ceremony_location || '',
-          line_group_id: selectedGroupId, schedules
-        });
-        indexes.forEach(entry => { entry.row.dataset.lineOrdered = 'true'; });
-        window.flash?.(`已由 LINE 官方帳號送出到 ${result.sent || 0} 個群組。`);
-        form.requestSubmit?.();
-        refresh();
-      } catch (error) {
-        window.alert(`自動下單失敗：${error.message}`);
-        refresh();
-      }
-    });
-    refresh();
   }
 })();
 
@@ -6028,291 +5676,6 @@ document.querySelector('[name="ceremony_offerings"]')
 })();
 
 ;
-
-(() => {
-  const scheduleBody = document.querySelector('#schedules tbody');
-  const caseForm = document.getElementById('caseForm');
-  if (!scheduleBody || !caseForm) return;
-
-  let pendingCalendarSync = null;
-  let authorizationPopupWatcher = 0;
-
-  const stopAuthorizationPopupWatcher = () => {
-    window.clearInterval(authorizationPopupWatcher);
-    authorizationPopupWatcher = 0;
-  };
-
-  const openAuthorizationPopup = () => {
-    const popup = window.open(
-      '',
-      'funeral-google-calendar-oauth',
-      'popup=yes,width=560,height=760,resizable=yes,scrollbars=yes'
-    );
-    if (!popup) return null;
-    try {
-      popup.document.title = 'Google 行事曆授權';
-      popup.document.body.innerHTML = '<p style="font:16px system-ui;padding:24px">正在確認 Google 行事曆授權，請稍候…</p>';
-    } catch {
-      // 已存在且位於 Google 網域的授權視窗不可讀取，但仍可重複使用。
-    }
-    return popup;
-  };
-
-  const watchAuthorizationPopup = (popup, row, button) => {
-    stopAuthorizationPopupWatcher();
-    if (!popup) return;
-    authorizationPopupWatcher = window.setInterval(() => {
-      if (!popup.closed) return;
-      stopAuthorizationPopupWatcher();
-      if (!pendingCalendarSync || pendingCalendarSync.button !== button) return;
-      pendingCalendarSync = null;
-      removeGoogleAuthorizationLink(button);
-      button.disabled = false;
-      refreshCalendarButton(row);
-    }, 500);
-  };
-
-  const removeGoogleAuthorizationLink = button => {
-    button.parentElement?.querySelector('.schedule-google-calendar-link')?.remove();
-  };
-
-  const showGoogleAuthorizationLink = (row, button, authorizationUrl, popup = null) => {
-    removeGoogleAuthorizationLink(button);
-    const link = document.createElement('a');
-    link.className = 'schedule-google-calendar-link';
-    link.href = authorizationUrl;
-    link.target = 'funeral-google-calendar-oauth';
-    link.textContent = '開啟 Google 授權';
-    link.addEventListener('click', () => {
-      pendingCalendarSync = { row, button, popup };
-      button.textContent = '等待 Google 授權…';
-    });
-    button.after(link);
-    button.disabled = true;
-    button.textContent = '等待 Google 授權…';
-  };
-
-  const fieldValue = (row, name) => String(row.querySelector(`[name="${name}"]`)?.value || '').trim();
-  const selectedOfferingLabels = () => [
-    ['offering_meat', '葷'],
-    ['offering_veg', '素'],
-    ['offering_own', '自備']
-  ].filter(([name]) => caseForm.elements[name]?.checked).map(([, label]) => label);
-
-  const calendarSignature = row => JSON.stringify({
-    case_name: String(caseForm.elements.case_name?.value || '').trim(),
-    case_no: String(caseForm.elements.case_no?.value || '').trim(),
-    item: fieldValue(row, 'schedule_item'),
-    date: fieldValue(row, 'schedule_date'),
-    time: fieldValue(row, 'schedule_time'),
-    people: fieldValue(row, 'schedule_people'),
-    location: fieldValue(row, 'schedule_note'),
-    remark: String(scheduleRemarkControl(row)?.value || '').trim(),
-    offerings: selectedOfferingLabels()
-  });
-
-  const calendarButtonLabel = row => {
-    if (!row.dataset.googleCalendarEventId) return '加入GOOGLE日曆';
-    const syncedSignature = row.dataset.googleCalendarSyncedSignature || '';
-    if (syncedSignature && syncedSignature !== calendarSignature(row)) return '更新GOOGLE日曆';
-    return '已加入';
-  };
-
-  const refreshCalendarButton = row => {
-    const button = row?.querySelector('.schedule-google-calendar');
-    if (!button || button.disabled) return;
-    const label = calendarButtonLabel(row);
-    button.textContent = label;
-    button.classList.toggle('is-calendar-success', label === '已加入');
-    button.classList.toggle('is-calendar-update', label === '更新GOOGLE日曆');
-  };
-
-  const prepareScheduleCalendarRow = row => {
-    if (row.dataset.googleCalendarEventId && !row.dataset.googleCalendarSyncedSignature) {
-      row.dataset.googleCalendarSyncedSignature = calendarSignature(row);
-    }
-    refreshCalendarButton(row);
-  };
-
-  window.prepareScheduleCalendarRow = prepareScheduleCalendarRow;
-  scheduleBody.querySelectorAll('tr.schedule-main-row').forEach(prepareScheduleCalendarRow);
-
-  const refreshCalendarStateFromInput = event => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
-    const row = target.closest('tr.schedule-main-row');
-    if (row) {
-      refreshCalendarButton(row);
-      return;
-    }
-    if (!['case_name', 'case_no', 'offering_meat', 'offering_veg', 'offering_own'].includes(target.getAttribute('name') || '')) return;
-    scheduleBody.querySelectorAll('tr.schedule-main-row').forEach(refreshCalendarButton);
-  };
-  caseForm.addEventListener('input', refreshCalendarStateFromInput);
-  caseForm.addEventListener('change', refreshCalendarStateFromInput);
-
-  const validateScheduleForCalendar = row => {
-    const required = [
-      [caseForm.elements.case_name, '請先填寫案名。'],
-      [caseForm.elements.case_no, '請先填寫案件編號，才能保存 Google 事件編號。'],
-      [row.querySelector('[name="schedule_item"]'), '請先填寫法事項目。'],
-      [row.querySelector('[name="schedule_date"]'), '請先填寫法事日期。'],
-      [row.querySelector('[name="schedule_time"]'), '請先填寫法事時間。']
-    ];
-    for (const [control, message] of required) {
-      if (String(control?.value || '').trim()) continue;
-      window.alert(message);
-      control?.focus();
-      return false;
-    }
-    return true;
-  };
-
-  const calendarPayload = row => ({
-    action: 'upsert_event',
-    case_name: String(caseForm.elements.case_name?.value || '').trim(),
-    case_no: String(caseForm.elements.case_no?.value || '').trim(),
-    item: fieldValue(row, 'schedule_item'),
-    date: fieldValue(row, 'schedule_date'),
-    time: fieldValue(row, 'schedule_time'),
-    people: fieldValue(row, 'schedule_people'),
-    location: fieldValue(row, 'schedule_note'),
-    remark: String(scheduleRemarkControl(row)?.value || '').trim(),
-    offerings: selectedOfferingLabels(),
-    event_id: row.dataset.googleCalendarEventId || '',
-    schedule_key: row.dataset.googleCalendarSyncId || ''
-  });
-
-  const beginGoogleAuthorization = async (row, button, popup, forceReconnect = false) => {
-    pendingCalendarSync = { row, button, popup };
-    let result;
-    try {
-      result = await window.funeralCloud.googleCalendar({
-        action: 'authorize',
-        return_url: window.location.href,
-        force_reconnect: forceReconnect
-      });
-    } catch (error) {
-      pendingCalendarSync = null;
-      stopAuthorizationPopupWatcher();
-      popup?.close();
-      throw error;
-    }
-    if (!result?.authorization_url) {
-      pendingCalendarSync = null;
-      popup?.close();
-      throw new Error('伺服器未回傳 Google 授權網址。');
-    }
-    button.dataset.googleAuthorizationUrl = result.authorization_url;
-    showGoogleAuthorizationLink(row, button, result.authorization_url, popup);
-    if (popup && !popup.closed) {
-      popup.location.href = result.authorization_url;
-      popup.focus();
-      watchAuthorizationPopup(popup, row, button);
-    }
-  };
-
-  const syncScheduleToCalendar = async (row, button, popup = null) => {
-    if (window.funeralCloud?.readOnly) {
-      popup?.close();
-      window.alert('此帳號僅可瀏覽，不能同步 Google 行事曆。');
-      return;
-    }
-    if (!validateScheduleForCalendar(row)) {
-      popup?.close();
-      return;
-    }
-    if (!window.funeralCloud?.googleCalendar) {
-      popup?.close();
-      window.alert('Google 行事曆尚未連上雲端服務，請先登入後再試。');
-      return;
-    }
-
-    const updating = Boolean(row.dataset.googleCalendarEventId);
-    const defaultLabel = calendarButtonLabel(row);
-    button.disabled = true;
-    button.classList.remove('is-calendar-success', 'is-calendar-update', 'is-calendar-error');
-    button.textContent = updating ? '更新中…' : '新增中…';
-    try {
-      const result = await window.funeralCloud.googleCalendar(calendarPayload(row));
-      popup?.close();
-      stopAuthorizationPopupWatcher();
-      removeGoogleAuthorizationLink(button);
-      delete button.dataset.googleAuthorizationUrl;
-      if (!result?.event_id) throw new Error('Google 未回傳事件編號，請稍後再試。');
-      row.dataset.googleCalendarEventId = result.event_id;
-      row.dataset.googleCalendarSyncedSignature = calendarSignature(row);
-      button.dataset.calendarUrl = result.html_link || '';
-      button.textContent = '已加入';
-      button.classList.add('is-calendar-success');
-      markCaseDirty();
-      const saved = await window.save?.();
-      if (saved === false) {
-        window.alert('Google 事件已同步，但案件未能儲存。請修正畫面提示後按「儲存案件」，以保留事件編號。');
-        return;
-      }
-      window.flash?.(updating ? '已更新 Google 行事曆。' : '已加入 Google 行事曆。');
-    } catch (error) {
-      if (['google_not_connected', 'google_reconnect_required'].includes(error?.code)) {
-        try {
-          await beginGoogleAuthorization(row, button, popup, error.code === 'google_reconnect_required');
-          return;
-        } catch (authorizationError) {
-          pendingCalendarSync = null;
-          error = authorizationError;
-        }
-      }
-      popup?.close();
-      stopAuthorizationPopupWatcher();
-      removeGoogleAuthorizationLink(button);
-      delete button.dataset.googleAuthorizationUrl;
-      button.classList.add('is-calendar-error');
-      button.textContent = defaultLabel;
-      window.alert(`Google 行事曆同步失敗：${error?.message || '未知錯誤'}`);
-    } finally {
-      if (!pendingCalendarSync || pendingCalendarSync.button !== button) {
-        button.disabled = false;
-      }
-    }
-  };
-
-  scheduleBody.addEventListener('click', event => {
-    const button = event.target.closest('.schedule-google-calendar');
-    if (!button || button.disabled) return;
-    const row = button.closest('tr.schedule-main-row');
-    if (!row) return;
-    if (pendingCalendarSync) {
-      window.alert('請先完成目前的 Google 行事曆授權。');
-      return;
-    }
-    const popup = openAuthorizationPopup();
-    syncScheduleToCalendar(row, button, popup);
-  });
-
-  window.addEventListener('message', event => {
-    const supabaseOrigin = (() => {
-      try { return new URL(window.SUPABASE_CONFIG?.url || '').origin; }
-      catch { return ''; }
-    })();
-    if (!supabaseOrigin || event.origin !== supabaseOrigin) return;
-    if (event.data?.type !== 'funeral-google-calendar-oauth') return;
-
-    const pending = pendingCalendarSync;
-    pendingCalendarSync = null;
-    stopAuthorizationPopupWatcher();
-    if (!pending) return;
-    pending.popup?.close();
-    removeGoogleAuthorizationLink(pending.button);
-    delete pending.button.dataset.googleAuthorizationUrl;
-    pending.button.disabled = false;
-    if (!event.data.ok) {
-      refreshCalendarButton(pending.row);
-      window.alert(event.data.message || 'Google 行事曆授權失敗。');
-      return;
-    }
-    syncScheduleToCalendar(pending.row, pending.button);
-  });
-})();
 
 // 將原本表單底部的儲存按鈕移到固定標頭，並放在「匯出 Word」左側。
 (() => {

@@ -105,11 +105,13 @@
   let activeUser = null;
   let activeRole = '';
   let activeReadOnly = false;
-  let syncing = false;
   let syncPromise = null;
   let relocationSyncPromise = null;
   let sessionInitializationId = 0;
-  let lastCloudSyncAt = 0;
+  let sessionState = 'idle';
+  let lastRefreshAt = 0;
+  let refreshInProgress = false;
+  const refreshIntervalMs = 60_000;
   const passwordResetMode = 'reset-password';
   let passwordRecoveryActive =
     new URLSearchParams(window.location.search).get('mode') === passwordResetMode;
@@ -544,6 +546,7 @@
     sidebar.append(panel);
   };
 
+  const missingMembership = '找不到公司資料。若帳號在資料表建立前就已存在，請建立新的登入帳號。';
   const companyForUser = async userId => {
     const { data, error } = await cloud
       .from('company_members')
@@ -552,9 +555,6 @@
       .limit(1)
       .maybeSingle();
     if (error) throw error;
-    if (!data?.company_id) {
-      throw new Error('找不到公司資料。若帳號在資料表建立前就已存在，請建立新的登入帳號。');
-    }
     return data;
   };
 
@@ -623,12 +623,14 @@
   const loadAndMergeRelocationCloud = async () => {
     if (!activeCompanyId) return { ok: false, error: new Error('尚未取得公司資料。') };
     if (relocationSyncPromise) return relocationSyncPromise;
+    const sessionId = sessionInitializationId;
     relocationSyncPromise = (async () => {
       try {
         const displayState = readRelocationDisplayState();
         const companyState = readRelocationCompanyState();
         const migrationDone = localStorage.getItem(relocationMigrationKey(activeCompanyId)) === 'true';
         let cloudRows = await fetchRelocationCloudRows();
+        if (sessionId !== sessionInitializationId) return;
 
         if (!activeReadOnly && !migrationDone && !displayState.corrupt) {
           const cloudUpdatedByCaseNo = new Map(cloudRows.map(row => [
@@ -644,7 +646,9 @@
           });
           if (localCandidates.length) {
             await upsertRelocationRecords(localCandidates);
+            if (sessionId !== sessionInitializationId) return;
             cloudRows = await fetchRelocationCloudRows();
+            if (sessionId !== sessionInitializationId) return;
           }
           localStorage.setItem(relocationMigrationKey(activeCompanyId), 'true');
         }
@@ -659,6 +663,7 @@
         }
         return { ok: true, records: records.length, localCorrupt: displayState.corrupt };
       } catch (error) {
+        if (sessionId !== sessionInitializationId) return;
         console.error('遷葬案件 Supabase 同步失敗', error);
         const cachedState = readRelocationCompanyState();
         if (!cachedState.corrupt && cachedState.records.length) {
@@ -667,7 +672,7 @@
         }
         return { ok: false, error };
       } finally {
-        relocationSyncPromise = null;
+        if (sessionId === sessionInitializationId) relocationSyncPromise = null;
       }
     })();
     return relocationSyncPromise;
@@ -726,12 +731,12 @@
     notifyRelocationCloudSynced(records);
   };
 
-  const loadAndMergeCloud = async () => {
+  const loadAndMergeCloud = async ({ silent = false } = {}) => {
     if (!activeCompanyId) {
       return { ok: false, error: new Error('尚未取得公司資料。') };
     }
     if (syncPromise) return syncPromise;
-    syncing = true;
+    const sessionId = sessionInitializationId;
     syncPromise = (async () => {
       try {
         let syncedRecords = [];
@@ -741,14 +746,14 @@
             .select('case_no, payload, updated_at')
             .eq('company_id', activeCompanyId)
             .order('updated_at', { ascending: false });
+          if (sessionId !== sessionInitializationId) return;
           if (readOnlyError) throw readOnlyError;
           syncedRecords = (readOnlyRows || []).map(row => row.payload).filter(Boolean);
           writeLocalRecords(syncedRecords);
-          lastCloudSyncAt = Date.now();
           window.dispatchEvent(new CustomEvent('funeral:cloud-synced', {
             detail: { companyId: activeCompanyId, records: syncedRecords.length }
           }));
-          showStatus('唯讀案件已從雲端載入');
+          if (!silent) showStatus('唯讀案件已從雲端載入');
           return { ok: true, records: syncedRecords.length };
         }
         const deleted = readDeletedCaseNumbers();
@@ -756,34 +761,35 @@
           try { await deleteCloudCase(caseNo); }
           catch (error) { console.warn('案件雲端刪除將於下次同步重試', caseNo, error); }
         }));
+        if (sessionId !== sessionInitializationId) return;
         const { data: cloudRows, error } = await cloud
           .from('cases')
           .select('case_no, payload, updated_at')
           .eq('company_id', activeCompanyId)
           .order('updated_at', { ascending: false });
+        if (sessionId !== sessionInitializationId) return;
         if (error) throw error;
         syncedRecords = (cloudRows || [])
           .filter(row => !deleted.has(String(row.case_no)))
           .map(row => row.payload)
           .filter(Boolean);
         writeLocalRecords(syncedRecords);
-        lastCloudSyncAt = Date.now();
         // script.js 會在收到此事件後立刻重繪案件列表、月份目錄與到期總覽。
         // 不能只依賴下次重新整理，否則第一次在另一台電腦開啟時仍會停在舊快取。
         window.dispatchEvent(new CustomEvent('funeral:cloud-synced', {
           detail: { companyId: activeCompanyId, records: syncedRecords.length }
         }));
-        showStatus('雲端資料同步完成');
+        if (!silent) showStatus('雲端資料同步完成');
         return { ok: true, records: syncedRecords.length };
       } catch (error) {
+        if (sessionId !== sessionInitializationId) return;
         console.error('Supabase 同步失敗', error);
         const cachedRecords = readLocalRecords();
         if (cachedRecords.length) writeDisplayRecords(cachedRecords);
         showStatus(`雲端同步失敗：${error.message}`, true);
         return { ok: false, error };
       } finally {
-        syncing = false;
-        syncPromise = null;
+        if (sessionId === sessionInitializationId) syncPromise = null;
       }
     })();
     return syncPromise;
@@ -1597,13 +1603,26 @@
   });
   caseListObserver.observe(document.body, { childList: true, subtree: true });
 
-  const initializeSession = async session => {
-    const initializationId = ++sessionInitializationId;
+  const initializeSession = async (session, force = false) => {
     const sessionUser = session?.user || null;
+    // 分頁恢復時也會收到同帳號的登入通知，不要再次遮住正在操作的畫面。
+    if (!force && sessionUser?.id && sessionUser.id === activeUser?.id &&
+        (sessionState === 'loading' || sessionState === 'ready')) {
+      activeUser = sessionUser;
+      const email = document.querySelector('.cloud-account-email');
+      if (email && email.textContent !== sessionUser.email) email.textContent = sessionUser.email || '已登入';
+      if (sessionState === 'ready') refreshCloudWhenVisible();
+      return;
+    }
+    const initializationId = ++sessionInitializationId;
+    sessionState = sessionUser ? 'loading' : 'idle';
+    activeCompanyId = '';
+    syncPromise = null;
+    relocationSyncPromise = null;
+    refreshInProgress = false;
     activeUser = sessionUser;
     if (!activeUser) {
       writeDisplayRecords([]);
-      activeCompanyId = '';
       activeRole = '';
       activeReadOnly = false;
       applyReadOnlyUi();
@@ -1625,6 +1644,7 @@
     try {
       const membership = await companyForUser(sessionUser.id);
       if (initializationId !== sessionInitializationId) return;
+      if (!membership?.company_id) throw new Error(missingMembership);
       activeCompanyId = membership.company_id;
       activeRole = membership.role;
       activeReadOnly = membership.role === 'staff' && membership.read_only === true;
@@ -1656,11 +1676,15 @@
           relocationRecords: relocationSyncResult.records
         }
       }));
+      lastRefreshAt = Date.now();
+      sessionState = 'ready';
       revealSyncedApplication();
     } catch (error) {
       if (initializationId !== sessionInitializationId) return;
       showStatus(`雲端初始化失敗：${error.message}`, true);
       showBootstrapError(`無法完成雲端初始化：${error.message}`);
+    } finally {
+      if (initializationId === sessionInitializationId && sessionState === 'loading') sessionState = 'error';
     }
   };
 
@@ -1671,7 +1695,7 @@
       showBootstrapError(`無法讀取登入狀態：${error.message}`);
       return;
     }
-    await initializeSession(data.session);
+    await initializeSession(data.session, true);
   };
 
   document.addEventListener('submit', event => {
@@ -1728,6 +1752,42 @@
     }, 120);
   }, true);
 
+  const refreshCloudWhenVisible = async () => {
+    if (document.visibilityState === 'hidden' || passwordRecoveryActive ||
+        sessionState !== 'ready' || refreshInProgress || !activeCompanyId) return;
+    if (Date.now() - lastRefreshAt < refreshIntervalMs) return;
+    const sessionId = sessionInitializationId;
+    refreshInProgress = true;
+    try {
+      const membership = await companyForUser(activeUser.id);
+      if (sessionId !== sessionInitializationId) return;
+      if (!membership?.company_id) {
+        sessionState = 'error';
+        activeCompanyId = '';
+        showBootstrapError(missingMembership);
+        return;
+      }
+      const readOnly = membership.role === 'staff' && membership.read_only === true;
+      if (membership.company_id !== activeCompanyId || membership.role !== activeRole || readOnly !== activeReadOnly) {
+        await initializeSession({ user: activeUser }, true);
+        return;
+      }
+      const [, relocation] = await Promise.all([loadAndMergeCloud({ silent: true }), loadAndMergeRelocationCloud()]);
+      if (sessionId === sessionInitializationId && !relocation?.ok) {
+        showStatus(`遷葬案件同步失敗：${relocation?.error?.message || '請稍後再試'}`, true);
+      }
+    } catch (error) {
+      if (sessionId === sessionInitializationId) showStatus(`雲端同步失敗：${error.message}`, true);
+    } finally {
+      if (sessionId === sessionInitializationId) {
+        lastRefreshAt = Date.now();
+        refreshInProgress = false;
+      }
+    }
+  };
+  document.addEventListener('visibilitychange', refreshCloudWhenVisible);
+  window.addEventListener('pageshow', refreshCloudWhenVisible);
+
   cloud.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
       passwordRecoveryActive = true;
@@ -1753,16 +1813,6 @@
     showBootstrapError(`無法讀取登入狀態：${error.message}`);
   });
 
-  const refreshCloudWhenVisible = () => {
-    if (document.visibilityState === 'hidden' || !activeCompanyId) return;
-    // 從背景分頁或瀏覽器返回時重新抓取，讓其他電腦剛存檔的內容能自動出現。
-    // 短時間內的 focus / pageshow 連續事件只需要查詢一次。
-    if (Date.now() - lastCloudSyncAt < 15000) return;
-    loadAndMergeCloud();
-    loadAndMergeRelocationCloud();
-  };
-  document.addEventListener('visibilitychange', refreshCloudWhenVisible);
-  window.addEventListener('pageshow', refreshCloudWhenVisible);
   const invokeGoogleCalendar = async payload => {
     const { data, error } = await cloud.functions.invoke('google-calendar', { body: payload });
     if (error) {

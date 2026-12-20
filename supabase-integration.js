@@ -1481,28 +1481,21 @@
     '#newCaseButton',
     '#saveTop',
     '#reset',
-    '#sample',
     '#customSortToggle',
     '#caseForm input:not([readonly])',
     '#caseForm select',
     '#caseForm textarea',
-    '#caseForm button[type="submit"]',
     '#caseForm [data-add]',
     '#caseForm .add',
     '#caseForm .remove',
-    '#caseForm .vendor-line-order',
-    '#lineAutoOrder',
-    '#lineOrderGroup',
     '.export-word-case',
-    '.export-case',
     '.date-selection-export',
     '#addDateSelection',
     '#date-selection-sheet input:not([readonly])',
     '#date-selection-sheet select',
     '#date-selection-sheet .remove',
-    '.case-archive-row .delete-case',
-    '.schedule-google-calendar',
-    '.schedule-google-calendar-link'
+    '.case-list-view .delete-case',
+    '.case-archive-row .delete-case'
   ].join(',');
 
   const applyReadOnlyUi = () => {
@@ -1576,7 +1569,7 @@
       if (mutationControl) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        const isExportControl = mutationControl.matches('.export-word-case, .export-case, .date-selection-export');
+        const isExportControl = mutationControl.matches('.export-word-case, .date-selection-export');
         showStatus(isExportControl
           ? '此帳號僅可瀏覽，不能匯出資料。'
           : '此帳號僅可瀏覽，不能修改資料。', true);
@@ -1698,15 +1691,12 @@
     await initializeSession(data.session, true);
   };
 
+  // 僅在本機存檔成功後排程同步，避免表單驗證失敗時送出舊草稿。
   document.addEventListener('submit', event => {
-    if (event.target?.id !== 'caseForm') return;
-    if (activeReadOnly) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      showStatus('此帳號僅可瀏覽，不能儲存案件。', true);
-      return;
-    }
-    queueLatestLocalRecordSync();
+    if (event.target?.id !== 'caseForm' || !activeReadOnly) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    showStatus('此帳號僅可瀏覽，不能儲存案件。', true);
   }, true);
 
   document.addEventListener('funeral:case-saved', () => {
@@ -1724,33 +1714,6 @@
       showStatus(`本機已刪除，雲端刪除將於重新整理時重試：${error.message}`, true);
     }
   });
-
-  document.addEventListener('click', event => {
-    const button = event.target instanceof Element
-      ? event.target.closest('.case-list-view .delete-case')
-      : null;
-    if (!button || !activeCompanyId) return;
-    const row = button.closest('.case-list-row');
-    const rows = [...document.querySelectorAll('.case-list-view .case-list-row')];
-    const records = [...readLocalRecords()].sort((a, b) =>
-      String(b?.fields?.case_no || '').localeCompare(String(a?.fields?.case_no || ''))
-    );
-    const caseNo = String(row?.dataset?.caseNo || records[rows.indexOf(row)]?.fields?.case_no || '').trim();
-    if (!caseNo) return;
-    window.setTimeout(async () => {
-      const stillExists = readLocalRecords().some(record =>
-        String(record?.fields?.case_no || '').trim() === caseNo
-      );
-      if (stillExists) return;
-      const { error } = await cloud
-        .from('cases')
-        .delete()
-        .eq('company_id', activeCompanyId)
-        .eq('case_no', caseNo);
-      if (error) showStatus(`本機已刪除，雲端刪除失敗：${error.message}`, true);
-      else showStatus(`案件 ${caseNo} 已從雲端刪除`);
-    }, 120);
-  }, true);
 
   const refreshCloudWhenVisible = async () => {
     if (document.visibilityState === 'hidden' || passwordRecoveryActive ||
@@ -1838,29 +1801,6 @@
     client: cloud,
     sync: loadAndMergeCloud,
     deleteCase: deleteCloudCase,
-    googleCalendar: payload => {
-      if (activeReadOnly) {
-        const error = new Error('此帳號僅可瀏覽，不能同步 Google 行事曆。');
-        error.code = 'read_only';
-        return Promise.reject(error);
-      }
-      return invokeGoogleCalendar({ ...payload, company_id: activeCompanyId });
-    },
-    sendLineOrder: async payload => {
-      const { data, error } = await cloud.functions.invoke('line-order', { body: payload });
-      if (error) {
-        let message = error.message || 'LINE 傳送失敗';
-        try {
-          const detail = await error.context?.json();
-          if (detail?.error) message = detail.error;
-        } catch {
-          // 保留原始錯誤訊息。
-        }
-        throw new Error(message);
-      }
-      if (data?.error) throw new Error(data.error);
-      return data;
-    },
     get companyId() { return activeCompanyId; },
     get role() { return activeRole; },
     get readOnly() { return activeReadOnly; }

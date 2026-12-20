@@ -1961,36 +1961,54 @@ document.querySelector('#arrangement [name="staff_eldest_grandson"]')?.closest('
   });
 })();
 
-// 手機版導覽列預設收合，需要時再展開，避免占用表單畫面高度。
+// 手機版從左側開啟導覽，收合時不占用表單寬度。
 (() => {
   const sidebar = document.querySelector('.sidebar');
-  if (!sidebar || sidebar.querySelector('.mobile-nav-toggle')) return;
+  const main = document.querySelector('.main');
+  const brand = sidebar?.querySelector('.brand');
+  const nav = sidebar?.querySelector('.nav');
+  if (!brand || !main || !nav || sidebar.querySelector('.mobile-nav-toggle')) return;
 
+  const mobile = window.matchMedia('(max-width: 850px), (orientation: landscape) and (max-width: 1024px) and (max-height: 600px)');
+  const backdrop = document.createElement('div');
+  backdrop.className = 'mobile-nav-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  sidebar.before(backdrop);
+  const header = document.createElement('div');
+  header.className = 'mobile-nav-header';
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'mobile-nav-toggle';
-  toggle.setAttribute('aria-expanded', 'false');
-  toggle.textContent = '☰ 選單';
-  sidebar.append(toggle);
+  nav.id ||= 'caseNavigation';
+  toggle.setAttribute('aria-controls', nav.id);
+  brand.before(header);
+  header.append(brand, toggle);
 
-  const isMobile = () => window.matchMedia('(max-width: 850px), (max-width: 1024px) and (max-height: 600px)').matches;
-  const setCollapsed = collapsed => {
-    sidebar.classList.toggle('mobile-collapsed', collapsed && isMobile());
-    const expanded = !sidebar.classList.contains('mobile-collapsed');
-    toggle.setAttribute('aria-expanded', String(expanded));
+  const setOpen = open => {
+    const expanded = mobile.matches && open;
+    sidebar.classList.toggle('mobile-collapsed', mobile.matches && !expanded);
+    document.documentElement.classList.toggle('mobile-nav-open', expanded);
+    main.inert = expanded;
+    toggle.setAttribute('aria-expanded', String(expanded || !mobile.matches));
     toggle.setAttribute('aria-label', expanded ? '收合選單' : '展開選單');
-    toggle.textContent = expanded ? '收合 ▲' : '☰';
+    toggle.textContent = expanded ? '×' : '☰';
   };
 
-  toggle.addEventListener('click', () => {
-    setCollapsed(!sidebar.classList.contains('mobile-collapsed'));
+  toggle.addEventListener('click', () => setOpen(sidebar.classList.contains('mobile-collapsed')));
+  const dismiss = () => {
+    setOpen(false);
+    toggle.focus({ preventScroll: true });
+  };
+  backdrop.addEventListener('click', dismiss);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobile.matches && !sidebar.classList.contains('mobile-collapsed')) dismiss();
   });
+  // 案件按鈕會攔截冒泡，先解除背景鎖定，讓搜尋欄等目標可以取得焦點。
   sidebar.addEventListener('click', event => {
-    if (event.target.closest('.mobile-nav-toggle')) return;
-    if (isMobile() && event.target.closest('button')) setCollapsed(true);
-  });
-  window.addEventListener('resize', () => setCollapsed(isMobile()));
-  setCollapsed(isMobile());
+    if (mobile.matches && event.target.closest('button:not(.mobile-nav-toggle)')) setOpen(false);
+  }, true);
+  mobile.addEventListener('change', () => setOpen(false));
+  setOpen(false);
 })();
 
 ;
